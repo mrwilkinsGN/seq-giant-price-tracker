@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giant Noosa — SEQ Competitor Bike Price &amp; RRP Discount Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <div class="brand-mark">GN</div>
+        <div>
+          <div class="title-row">
+            <h1>SEQ Giant &amp; Liv Price Intelligence</h1>
+            <span class="home-pill">Giant Noosa Counter</span>
+          </div>
+          <p class="subtitle">Daily South East Queensland retailer pricing, RRP % discounts &amp; live size availability</p>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <div class="sync-badge" id="syncBadge" title="Updated automatically every morning at 6:00 AM AEST">
+          <span class="pulse-dot"></span>
+          <span id="lastUpdatedText">Loading price feed…</span>
+        </div>
+        <button class="btn-secondary" id="toggleLeaderboardBtn" type="button" aria-expanded="true">
+          Store Overview
+        </button>
+        <button class="btn-secondary" id="exportCsvBtn" type="button" title="Export current filtered bikes &amp; SEQ prices to CSV">
+          Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top KPI & SEQ Store Aggressiveness Strip -->
+    <section class="leaderboard-section" id="leaderboardSection">
+      <div class="section-header-bar">
+        <h2>SEQ Store Discount Overview <span class="muted-note">(In-Stock Giant &amp; Liv Bikes — click a store to filter)</span></h2>
+        <div class="kpi-chips" id="globalKpis"></div>
+      </div>
+      <div class="store-cards-grid" id="storeCardsGrid"></div>
+    </section>
+
+    <!-- Sticky Search, Size Chips & Tactical Filter Bar -->
+    <section class="controls-panel" aria-label="Search and Filters">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Search bike model, year, or model + size (e.g. 'TCR Advanced Pro 1 ML', 'Reign E+', 'Avail M', 'Talon 29 L')…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <kbd class="shortcut-hint" id="shortcutHint">/</kbd>
+          <button type="button" class="clear-search-btn hidden" id="clearSearchBtn" aria-label="Clear search">✕</button>
+        </div>
+
+        <div class="quick-toggles">
+          <label class="toggle-chip" title="Only show prices where the store currently has stock (or has your selected size in stock)">
+            <input type="checkbox" id="inStockOnlyToggle" checked />
+            <span>In-Stock Only</span>
+          </label>
+          <label class="toggle-chip toggle-alert" title="Show bikes where a rival SEQ shop has stock cheaper than Giant Noosa">
+            <input type="checkbox" id="undercutOnlyToggle" />
+            <span>Undercutting Noosa</span>
+          </label>
+          <label class="toggle-chip" title="Only show bikes discounted below RRP by at least one store">
+            <input type="checkbox" id="discountedOnlyToggle" />
+            <span>On Sale Only</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Instant Size Filter Bar -->
+      <div class="size-bar-row">
+        <span class="filter-label">Size:</span>
+        <div class="size-pills" id="sizePills" role="group" aria-label="Filter by bike size"></div>
+      </div>
+
+      <!-- Secondary Filters: Brand, Category, Year, Sort -->
+      <div class="filter-selects-row">
+        <div class="segmented-group" id="brandFilterGroup" role="group" aria-label="Brand filter">
+          <button type="button" class="seg-btn active" data-brand="ALL">All Brands</button>
+          <button type="button" class="seg-btn" data-brand="Giant">Giant</button>
+          <button type="button" class="seg-btn" data-brand="Liv">Liv</button>
+        </div>
+
+        <div class="category-pills" id="categoryPills" role="group" aria-label="Category filter"></div>
+
+        <div class="right-selects">
+          <label class="select-wrap">
+            <span>Year</span>
+            <select id="yearSelect">
+              <option value="ALL">All Years</option>
+            </select>
+          </label>
+
+          <label class="select-wrap">
+            <span>Sort</span>
+            <select id="sortSelect">
+              <option value="discount_desc">Biggest % Off RRP</option>
+              <option value="savings_desc">Biggest $ Savings</option>
+              <option value="stores_desc">Most Stores Stocked</option>
+              <option value="year_desc">Newest Model Year</option>
+              <option value="price_asc">Lowest Price First</option>
+              <option value="price_desc">Highest RRP First</option>
+              <option value="name_asc">Model Name (A–Z)</option>
+            </select>
+          </label>
+
+          <button type="button" class="btn-reset hidden" id="resetFiltersBtn">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Summary & Legend -->
+    <div class="results-toolbar">
+      <div class="results-count" id="resultsCount">Loading bikes…</div>
+      <div class="discount-legend">
+        <span class="legend-item"><span class="dot dot-best"></span> Lowest In-Stock SEQ</span>
+        <span class="legend-item"><span class="disc-pill disc-mild">-10%</span> 1–14% off</span>
+        <span class="legend-item"><span class="disc-pill disc-med">-22%</span> 15–29% off</span>
+        <span class="legend-item"><span class="disc-pill disc-hot">-40%</span> 30%+ Aggressive</span>
+      </div>
+    </div>
+
+    <!-- Main 8-Store SEQ Comparison Matrix -->
+    <section class="matrix-card">
+      <div class="table-scroll" id="tableScroll">
+        <table class="price-matrix" id="priceMatrix">
+          <thead id="matrixThead"></thead>
+          <tbody id="matrixTbody"></tbody>
+        </table>
+      </div>
+      <div class="load-more-bar hidden" id="loadMoreBar">
+        <button type="button" class="btn-primary" id="loadMoreBtn">Show More Models</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detailed Per-Size Cross-Store Modal -->
+  <div class="modal-backdrop hidden" id="bikeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <img id="modalBikeImg" class="modal-thumb" src="" alt="" />
+          <div>
+            <div class="modal-badges" id="modalBadges"></div>
+            <h3 id="modalTitle">Bike Model</h3>
+            <p class="modal-rrp" id="modalRrp"></p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" id="closeModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
